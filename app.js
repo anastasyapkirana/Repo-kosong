@@ -749,6 +749,11 @@ function vPengaturan() {
         ${hasPin ? `<label class="field" style="margin:16px 0 0"><span>Kunci otomatis saat aplikasi ditinggal</span><select id="set-lockafter">
           ${[[0, 'Langsung'], [60, 'Setelah 1 menit'], [300, 'Setelah 5 menit'], [900, 'Setelah 15 menit']].map(([v, l]) => `<option value="${v}" ${la === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
       </div>
+      <div class="card"><div class="card-h"><h3>Pasang aplikasi</h3>${isStandalone() ? '<span class="pill ok">Sudah terpasang</span>' : ''}</div>
+        <p class="desc">Pasang My Duit di HP atau laptop supaya punya ikon sendiri, terbuka seperti aplikasi biasa, dan tetap bisa dipakai saat offline.</p>
+        ${isStandalone() ? '<p class="hint" style="margin:0">Kamu sedang memakai versi aplikasi.</p>'
+          : `<button class="btn primary" data-action="install">${ic('download')} Pasang My Duit</button>`}
+      </div>
       <div class="card"><div class="card-h"><h3>Profil & tampilan</h3></div>
         <label class="field"><span>Nama panggilan</span><input id="set-name" value="${esc(S.settings.name)}" placeholder="Untuk sapaan di beranda" maxlength="30"></label>
         <div class="btn-row">
@@ -796,6 +801,7 @@ function render() {
   actions += `<button class="icon-btn" data-action="toggle-hide" title="${S.settings.hide ? 'Tampilkan' : 'Sembunyikan'} nominal">${ic(S.settings.hide ? 'eyeOff' : 'eye')}</button>`;
   actions += `<button class="icon-btn" data-action="toggle-theme" title="Ganti tema">${ic(S.settings.theme === 'dark' ? 'sun' : 'moon')}</button>`;
   if (S.security.pinHash) actions += `<button class="icon-btn" data-action="lock-now" title="Kunci aplikasi">${ic('lock')}</button>`;
+  if (installPrompt && !isStandalone()) actions += `<button class="btn primary sm" data-action="install">${ic('download')} Pasang app</button>`;
   $('#top-actions').innerHTML = actions;
   $('#view').innerHTML = RENDER[v.id]();
   if (v.id === 'transaksi') renderTxList();
@@ -1298,6 +1304,7 @@ const ACTIONS = {
   'edit-rec': (el) => recForm(S.recurring.find((r) => r.id === el.dataset.id)),
   pin: (el) => pinForm(el.dataset.mode),
   'lock-now': () => lock(),
+  install: () => installApp(),
   'plan-saldo': () => { planner().useSaldo = true; save(); render(); },
   'plan-add-need': () => { planner().needs.push({ id: uid(), name: '', amount: 0 }); save(); render(); },
   'plan-del-need': (el) => {
@@ -1396,6 +1403,30 @@ function route() {
   closeModal();
   render();
   window.scrollTo(0, 0);
+  if (id === 'baru') { history.replaceState(null, '', '#dashboard'); txForm(); } // pintasan ikon aplikasi
+}
+
+/* ---------- Pasang sebagai aplikasi (PWA) ---------- */
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (!locked) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('My Duit sudah terpasang'); if (!locked) render(); });
+async function installApp() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    installPrompt = null;
+    if (outcome !== 'accepted') toast('Pemasangan dibatalkan');
+    render();
+  } else if (isIOS()) {
+    ask('Di iPhone/iPad (Safari):\n1. Ketuk tombol Bagikan (kotak dengan panah ke atas).\n2. Pilih "Tambah ke Layar Utama".\n3. Ketuk "Tambah".', { ok: 'Mengerti' });
+  } else {
+    ask('Browser ini belum menawarkan pemasangan otomatis.\n\nChrome/Edge (laptop): klik ikon "Pasang" di ujung kanan address bar, atau menu ⋮ → "Pasang My Duit" / "Apps → Install".\n\nChrome (Android): menu ⋮ → "Tambahkan ke layar utama" / "Instal aplikasi".', { ok: 'Mengerti' });
+  }
+}
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('storage', (e) => { if (e.key === KEY) { S = load(); render(); } });
