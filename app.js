@@ -1,10 +1,10 @@
 'use strict';
 /* =========================================================
-   Dompetku — personal money tracker
+   My Duit — personal money tracker
    Semua data disimpan di localStorage browser ini.
    ========================================================= */
 
-const KEY = 'dompetku:v1';
+const KEY = 'dompetku:v1'; // nama lama sengaja dipertahankan agar data yang sudah tersimpan tidak hilang
 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -826,14 +826,14 @@ function lock() {
   const len = S.security.pinLen || 4;
   const L = $('#lock');
   L.innerHTML = `<div class="lock-box">
-    <div class="lock-brand">Dompetku</div>
+    <div class="lock-brand">My Duit</div>
     <p class="lock-msg" id="lock-msg">Masukkan PIN</p>
     <div class="dots" id="dots">${'<i></i>'.repeat(len)}</div>
     <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-key="${n}">${n}</button>`).join('')}<span></span><button data-key="0">0</button><button data-key="back" aria-label="Hapus">${ic('back')}</button></div>
     <button class="link" data-forgot>Lupa PIN?</button>
   </div>`;
   L.hidden = false;
-  document.title = 'Dompetku — Terkunci';
+  document.title = 'My Duit — Terkunci';
   if (lockState.until > Date.now()) startCooldown();
 }
 function setDots() {
@@ -869,7 +869,7 @@ function startCooldown() {
 function unlock() {
   locked = false; lockState.fails = 0; lockState.entry = '';
   $('#lock').hidden = true; $('#lock').innerHTML = '';
-  document.title = 'Dompetku — Money Tracker';
+  document.title = 'My Duit — Money Tracker';
   route();
 }
 $('#lock').addEventListener('click', async (e) => {
@@ -1322,8 +1322,8 @@ const ACTIONS = {
   'plan-del-scn': (el) => { const P = planner(); P.scenarios = P.scenarios.filter((s) => s.id !== el.dataset.id); save(); render(); },
   'plan-record': (el) => { const s = planner().scenarios.find((x) => x.id === el.dataset.id); if (s) txForm(null, { type: 'expense', name: s.name, amount: s.amount, date: todayISO() }); },
   'export-csv': () => download(`transaksi-${ui.month}.csv`, toCSV(filteredTx()), 'text/csv;charset=utf-8'),
-  'export-csv-all': () => download(`dompetku-semua-transaksi-${todayISO()}.csv`, toCSV(S.transactions), 'text/csv;charset=utf-8'),
-  'export-json': () => { download(`dompetku-cadangan-${todayISO()}.json`, JSON.stringify(S, null, 2), 'application/json'); toast('Cadangan diunduh'); },
+  'export-csv-all': () => download(`myduit-semua-transaksi-${todayISO()}.csv`, toCSV(S.transactions), 'text/csv;charset=utf-8'),
+  'export-json': () => { download(`myduit-cadangan-${todayISO()}.json`, JSON.stringify(S, null, 2), 'application/json'); toast('Cadangan diunduh'); },
   'import-json': () => $('#import-file').click(),
   demo: async () => {
     if (S.transactions.length && !await ask('Data contoh akan MENGGANTI semua data kamu sekarang. Lanjutkan?')) return;
