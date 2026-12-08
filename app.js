@@ -826,6 +826,7 @@ async function hashPin(pin, salt) {
 function lock() {
   if (!S.security.pinHash) return;
   locked = true;
+  setMenu(false);
   closeModal();
   $('#view').innerHTML = ''; $('#nav').innerHTML = ''; $('#top-actions').innerHTML = '';
   lockState.entry = '';
@@ -1428,7 +1429,20 @@ async function installApp() {
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { setMenu(false); route(); });
+
+/* ---------- Menu samping di HP (laci) ---------- */
+function setMenu(open) {
+  document.body.classList.toggle('menu-open', open);
+  $('#scrim').hidden = !open;
+  $('#menu-btn').setAttribute('aria-expanded', String(open));
+}
+$('#menu-btn').addEventListener('click', () => setMenu(true));
+$('#side-close').addEventListener('click', () => setMenu(false));
+$('#scrim').addEventListener('click', () => setMenu(false));
+$('#nav').addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) setMenu(false); });
+window.addEventListener('resize', () => { if (innerWidth > 860) setMenu(false); });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { S = load(); render(); } });
 
 /* ---------- boot ---------- */
